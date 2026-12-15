@@ -4,9 +4,9 @@ A small browser-first laboratory calculation prototype, with a future equivalent
 
 ## Use
 
-Open index.html in a browser with engine.js, corrections.js and report-graph.js in the same directory. No build, backend, account, or dependencies. The application is suitable for GitHub Pages (deployment settings must be enabled separately).
+Open index.html in a browser with engine.js, corrections.js, recovery.js and report-graph.js in the same directory. No build, backend, account, or dependencies. The application is suitable for GitHub Pages (deployment settings must be enabled separately).
 
-Version 0.4 defaults to automatic correction with the verified D86 3C reference profile. Manual corrected-temperature entry remains available. Raw temperatures never flow directly into cut interpolation.
+Version 0.5 defaults to automatic correction with the verified D86 3C reference profile. Manual corrected-temperature entry remains available. Raw temperatures never flow directly into cut interpolation.
 
 ## Calculation contract
 
@@ -23,7 +23,7 @@ Version 0.4 defaults to automatic correction with the verified D86 3C reference 
 1. Obtain the exact existing LIMS calculation expressions, execution order, pressure units, rounding and zero/blank behavior for each temperature type.
 2. Obtain thermometer-specific adjustment tables, calibration equations, slopes, immersion and ambient-temperature constants, and the applicable IDs. The supplied reference correction profile is approved for inclusion; keep actual sample identifiers out of numerical test fixtures.
 3. Implement raw-to-corrected temperature functions separately from cut interpolation. Include intermediate values for traceability. Never substitute raw readings silently when corrections are unavailable.
-4. Implement recovery, residue, loss, FBP and cracking formulas exactly as specified by LIMS. Current inputs are recorded only, not used to infer these results.
+4. Recovery and loss equations are implemented. Confirm their parameter assignments and the residue conversion; validate dry point, FBP and cracking correction settings.
 5. Build a de-identified golden fixture set comparing raw readings, corrections, cuts, and displayed results against actual LIMS output. Confirm handling of optional parameters, rounding, missing readings and out-of-range values.
 6. Port the same calculation contract and fixtures to Excel/VBA. Keep matching input fields, outputs and units; no independently invented math. Aim for identical results and comparable layout.
 7. Validate against the controlled SOP and method revision before operational use. Annex A4 measurement requirements and lab-specific cut conventions must not be conflated.
@@ -61,4 +61,19 @@ Automatic correction is selected by default. Enter calculated pressure and therm
 
 Reference regression: raw 45.0 °C, pressure 92.2 kPa, calculated thermometer ID 76.251, pressure-corrected 47.60442 °C, fully corrected 47.68549404089863 °C, reported 48 °C. The unrounded corrected value is used in cuts. The profile is assumed shared across all 24 temperature analytes pending confirmation of their parameter assignments.
 
-Pending: exact D86 Corrected Recovery, D86 Loss (volume fraction and volume %), Base Type, thermometer ID Reading + Constant and IIF import format. Do not infer these equations or the IIF record structure from their names. The IIF exporter will need a known-good example, raw/calculated field mapping and zero/blank conventions before implementation.
+Pending: confirmation of recovery/loss parameter assignments and units, Base Type, thermometer ID Reading + Constant and IIF import format. Do not infer missing equations or the IIF record structure from their names. The IIF exporter will need a known-good example, raw/calculated field mapping and zero/blank conventions before implementation.
+
+## Recovery and loss (0.5)
+
+Registry equations:
+
+- Corrected Recovery: `IF(L=0, RT, RT+(L-LC))`
+- Loss volume %: `IF(L=0,"",0.5+((L*100-0.5)/(1+(101.3-P)/8.00)))`
+- Loss volume fraction: `IF(L=0,"",(0.5+((L*100-0.5)/(1+(101.3-P)/8.00)))/100)`
+
+The tool accepts observed recovery, residue and loss in mL for the fixed 100 mL charge. It converts the inputs to volume fractions, computes both loss outputs, then computes corrected recovery with LC set to corrected loss fraction. This linkage and the loss input units need confirmation against Method Analyte Parameter: the registry description mentions mL but the equation multiplies L by 100. Observed loss must be entered explicitly; blank does not imply zero or derive a loss from recovery and residue. Explicit zero loss produces blank loss outputs and unchanged recovery. Residue shown is the observed reading, not a newly inferred correction. A volume balance warning checks the entered inputs. No rounded intermediate values are used. Guards for invalid physical inputs and singular pressure are prototype choices. Run `node recovery.test.js` for numerical regression fixtures.
+
+Other supplied registry equations, not yet wired into the worksheet:
+
+- D86 Density Check: `IF(C1>0.1,C1,C2)`; confirm both density parameter references.
+- D86 204 Distillation Recovery: `IF(C1<2,"<2",((C1/C2)/(C3/C4))*100)`; separate mass/density-based calculation; confirm parameter assignments before integrating.
