@@ -29,6 +29,24 @@ function recoveryResults({recoveredMl,residueMl,lossMl,pressure,cracked=false}){
  if(recovery!==null&&(recovery<0||recovery>1)||lc.fraction!==null&&(lc.fraction<0||lc.fraction>1))warnings.push("Corrected result outside physical volume fraction range; verify inputs.");
  return {observedRecoveryFraction:RT,observedLossFraction:L,correctedRecoveryFraction:recovery,correctedRecoveryPercent:recovery===null?null:recovery*100,correctedLossFraction:lc.fraction,correctedLossPercent:lc.percent,residueReadingFraction:residue,residueReadingPercent:residue===null?null:residue*100,residueCalculatedFraction:residue===0?null:residue,residueCalculatedPercent:residue===null||residue===0?null:residue*100,warnings};
 }
-const D86Recovery={correctedLoss,correctedRecovery,recoveryResults};
+// Technician workflow: loss is derived only on a completed non-cracked run.
+function runRecovery({recoveredMl,residueMl,pressure,cracked=false,hasFbp=false}){
+ const RT=optionalNumber(recoveredMl,"Observed recovery");
+ if(RT!==null&&(RT<0||RT>100))throw Error("Observed recovery must be between 0 and 100 mL");
+ if(cracked){
+  const r=recoveryResults({recoveredMl:RT,residueMl:null,lossMl:0,pressure,cracked:true});
+  return {...r,observedLossFraction:null,lossInputForLims:0,residueInputForLims:0,completion:"cracked",warnings:hasFbp?["Both cracking and FBP entered; cracking takes precedence."]:[]};
+ }
+ if(!hasFbp){
+  return {...recoveryResults({recoveredMl:RT,residueMl:null,lossMl:null,pressure}),completion:"incomplete",lossInputForLims:null,residueInputForLims:null};
+ }
+ const residue=optionalNumber(residueMl,"Observed residue");
+ if(residue!==null&&(residue<0||residue>100))throw Error("Observed residue must be between 0 and 100 mL");
+ let loss=RT===null||residue===null?null:100-RT-residue;
+ if(loss!==null&&Math.abs(loss)<1e-10)loss=0;
+ if(loss!==null&&loss<0)throw Error("Recovery and residue exceed 100 mL");
+ return {...recoveryResults({recoveredMl:RT,residueMl:residue,lossMl:loss,pressure}),completion:"completed",lossInputForLims:loss===null?null:loss/100,residueInputForLims:residue===null?null:residue/100};
+}
+const D86Recovery={correctedLoss,correctedRecovery,recoveryResults,runRecovery};
 if(typeof module!=="undefined")module.exports=D86Recovery;
 if(typeof window!=="undefined")window.D86Recovery=D86Recovery;
