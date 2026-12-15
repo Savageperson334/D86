@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D86 Distillation Calculator</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f6f8;--panel:#fff;--fg:#182533;--muted:#586879;--border:#d3dce3;--accent:#235b83;--soft:#edf4f8;--warn:#8c5116}
+@media(prefers-color-scheme:dark){:root{--bg:#121921;--panel:#1d2731;--fg:#e6edf4;--muted:#a2b2c1;--border:#384857;--accent:#93c8ec;--soft:#253847;--warn:#f1bd7d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:20px}h1{font-size:25px;margin:0}h2{font-size:16px;margin:0 0 12px}p{line-height:1.45;margin:6px 0;color:var(--muted)}header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:15px}.version{font-size:12px;color:var(--muted)}.notice{border:1px solid var(--border);border-left:4px solid var(--warn);padding:10px 12px;background:var(--panel);margin-bottom:14px;color:var(--warn)}.layout{display:grid;grid-template-columns:minmax(390px,1fr) minmax(330px,1fr);gap:14px;align-items:start}.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.fields label{display:block;font-size:12px;color:var(--muted)}input{min-width:0;width:100%;border:1px solid var(--border);background:var(--bg);color:var(--fg);border-radius:4px;padding:6px 8px;font:inherit;font-variant-numeric:tabular-nums}label input,label select{margin-top:4px}select{width:100%;border:1px solid var(--border);background:var(--bg);color:var(--fg);border-radius:4px;padding:6px 8px;font:inherit}input[readonly]{opacity:.82}button:disabled{opacity:.5;cursor:not-allowed}input[type=number]{text-align:right}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--border);padding:4px 6px;text-align:right}th{font-size:12px;color:var(--muted);font-weight:600}th:first-child,td:first-child{text-align:left}td input{max-width:135px;padding:4px 6px}tbody tr:nth-child(even){background:var(--soft)}.results td{padding:10px 6px}.results td:nth-child(2),.results td:nth-child(3){font-weight:650}.status{font-size:11px;color:var(--muted)}.status.bad{color:var(--warn)}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}button{border:1px solid var(--border);background:var(--soft);color:var(--fg);padding:7px 12px;border-radius:5px;cursor:pointer;font:inherit}button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}svg{width:100%;height:auto;display:block}#warnings{color:var(--warn);font-size:12px;white-space:pre-line}.small{font-size:12px}.summary{display:grid;grid-template-columns:1fr 1fr;gap:8px}.summary div{border:1px solid var(--border);padding:9px;border-radius:4px}.summary strong{display:block;font-size:18px}.summary span{font-size:11px;color:var(--muted)}@media(max-width:760px){main{padding:10px}.layout{grid-template-columns:1fr}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Compact worksheet: keep entry grid and results visible together. */
+main{max-width:1280px;padding:16px}.layout{grid-template-columns:minmax(390px,1.05fr) minmax(360px,1fr);gap:12px}.panel{padding:12px;margin-bottom:10px}h2{margin-bottom:7px}.notice{font-size:12px;padding:7px 10px;margin-bottom:10px}.fields{grid-template-columns:repeat(3,minmax(0,1fr))}td,th{padding:3px 6px}td input{padding:3px 6px;max-width:100%}td.reported{min-width:60px;color:var(--muted)}input[readonly]{background:var(--soft);color:var(--fg)}input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}textarea{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:6px;font:inherit}details summary{cursor:pointer;color:var(--accent);font-weight:600}.results td{padding:7px 5px}@media(max-width:760px){main{padding:9px}.layout{grid-template-columns:1fr}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}@media print{.buttons,details,.notice{display:none}main{padding:0}.layout{display:block}.panel{break-inside:avoid;background:#fff;color:#000}}
+</style></head>
+<body><main><header><h1>D86 Distillation Calculator</h1><span class="version">Release candidate 0.8</span></header>
+<div class="notice"><strong>Verification build.</strong> Uses the supplied LIMS temperature and recovery equations. Final reporting and IIF import still require validation.</div>
+<div class="panel"><h2>Run information</h2><div class="fields">
+<label>Sample reference (optional)<input id="sample" autocomplete="off"></label>
+<label>Barometric pressure (kPa)<input id="pressure" type="number" step="any"></label>
+<label>Calculated thermometer ID<input id="thermometer" type="number" step="any" autocomplete="off" placeholder="e.g. 76.251"></label>
+<label>Room temperature (°C)<input id="ambient" type="number" step="any"></label>
+<label>Initial charge (mL)<input id="charge" type="number" value="100" readonly></label>
+<label>Correction mode<select id="correctionMode"><option value="manual_corrected">Manual corrected values</option><option value="automatic" selected>Automatic correction</option></select></label>
+</div><details id="calibration" style="margin-top:12px"><summary>Local thermometer correction settings</summary><p class="small">Enter the calculated thermometer ID and barometric pressure above. The verified D86 3C reference settings are preloaded. Edit them only when another confirmed calibration profile is required.</p><div class="fields">
+<label>Stem correction group<input id="stemGroup" type="number" step="1" min="0"></label>
+<label>Slope<input id="slope" type="number" step="any"></label>
+<label>Timm (°C)<input id="timm" type="number" step="any"></label>
+<label>Tamb (°C)<input id="tamb" type="number" step="any"></label>
+</div><div class="buttons"><button id="resetProfile">Restore D86 3C defaults</button></div><p class="small">One shared set of constants is applied in this prototype. Verify that the same named constants are assigned to every temperature analyte in your method.</p></details></div>
+<div class="layout"><section><div class="panel"><h2>Distillation temperatures</h2><p class="small">Volume recovered is fixed at 5 mL increments. Use 0 or blank for unmeasured temperatures. IBP is optional.</p>
+<table><thead><tr><th scope="col">Recovered volume</th><th scope="col">Raw °C</th><th scope="col">Calculated °C</th><th scope="col">Reported °C</th></tr></thead><tbody id="tempRows"></tbody></table>
+<div class="buttons"><button id="reference">Load reference run</button><button id="example">Load synthetic example</button><button id="clear">Clear run</button></div><details style="margin-top:8px"><summary>Paste temperature readings</summary><p class="small">Paste one temperature per line, starting with IBP. Use 0 or a blank line for an unmeasured point. 21 values maximum.</p><textarea id="pasteReadings" rows="4" aria-label="Paste readings"></textarea><div class="buttons"><button id="applyPaste">Apply to active input column</button></div></details></div>
+<div class="panel"><h2>Endpoint and recovery inputs</h2><table><thead><tr><th>Measurement</th><th>Raw °C</th><th>Calculated °C</th><th>Reported °C</th></tr></thead><tbody><tr><td>Dry point</td><td><input id="dryRaw" type="number" step="any" aria-label="Raw dry point"></td><td><input id="dryCorrected" type="number" step="any" aria-label="Corrected dry point"></td><td id="dryReported" class="reported"></td></tr><tr><td>Final boiling point</td><td><input id="fbpRaw" type="number" step="any" aria-label="Raw final boiling point"></td><td><input id="fbpCorrected" type="number" step="any" aria-label="Corrected final boiling point"></td><td id="fbpReported" class="reported"></td></tr><tr><td>Crack temperature</td><td><input id="crackRaw" type="number" step="any" aria-label="Raw crack temperature"></td><td><input id="crackCorrected" type="number" step="any" aria-label="Corrected crack temperature"></td><td id="crackReported" class="reported"></td></tr></tbody></table>
+<div class="fields" style="margin-top:10px"><label>Observed recovery (mL)<input id="recovery" type="number" min="0" max="100" step="any"></label><label>Observed residue (mL)<input id="residue" type="number" min="0" max="100" step="any"></label><label>Calculated observed loss (mL)<input id="observedLoss" type="number" step="any" readonly></label><label>Cracked at (mL)<input id="crackVolume" type="number" min="0" max="100" step="any"></label></div><p class="small">Endpoint temperatures use the selected correction mode. For a completed run with FBP, enter measured recovery and residue; observed loss is calculated automatically. For cracked runs, residue and loss are not measured. The 100 mL charge is used to convert mL to volume fraction. Dry point, FBP and crack temperature are excluded from cut interpolation.</p></div></section>
+<section><div class="panel"><h2>Calculated fractions</h2><table class="results"><thead><tr><th>Cut</th><th>Fraction</th><th>Vol %</th></tr></thead><tbody id="resultRows"></tbody></table><p class="small">Display: 3 decimals for fraction, 1 for percent. Unknown or unreached cuts display blank; the engine preserves its zero sentinel and status. Full precision is used in subsequent calculations.</p><div id="warnings" role="status"></div></div>
+<div class="panel"><h2>Recovery and loss</h2><table class="results"><thead><tr><th>Result</th><th>Fraction</th><th>Vol %</th></tr></thead><tbody id="recoveryRows"></tbody></table><p id="recoveryWarnings" role="status" class="small"></p><p class="small">Uses the supplied LIMS equations. Cracked runs retain measured recovery with blank residue and loss. Completed runs calculate observed loss before pressure correction.</p></div><div class="panel"><h2>Corrected distillation curve</h2><svg id="curve" viewBox="0 0 460 310" role="img" aria-label="Corrected temperature versus recovered volume"></svg><p class="small">Only measured corrected values are plotted; no extrapolation.</p><details id="reportOptions" style="margin-top:12px"><summary>Compact report graph</summary><div id="compactPreview" style="max-width:360px;margin:10px auto;border:1px solid #d3dce3"></div><p class="small">White background, monochrome, 360 × 220 layout. PNG is exported at 1080 × 660 pixels for print; SVG is scalable. No sample identifiers are embedded.</p><div class="buttons"><button id="exportSvg">Export SVG</button><button id="exportPng">Export PNG</button></div><p id="graphFeedback" class="small" role="status"></p></details></div>
+<div class="panel"><h2>Cumulative cut volumes</h2><table><thead><tr><th>Cutoff</th><th>Recovered mL</th><th>Interval mL</th></tr></thead><tbody id="boundaryRows"></tbody></table><p class="small">Naphtha = V200; Kerosene = V275 − V200; Light Gas Oil = V350 − V275. Boundary table shows cumulative mL; the engine stores fractions of the 100 mL charge.</p></div>
+<div class="panel"><h2>Run data</h2><p class="small">Export includes raw readings, corrected temperatures, fraction results, statuses and metadata. Data stays in the browser unless you export it. Do not use identifiable sample data in the public repository.</p><div class="buttons"><button id="export" class="primary">Export JSON</button><button id="copy">Copy results</button></div><p id="feedback" role="status" class="small"></p></div></section></div></main>
+<script>
+"use strict";
+// D86 recovered-volume calculation core. No instrument corrections yet.
+function readTemp(value){if(value===null||value===undefined||String(value).trim()==="")return null;const n=Number(value);if(!Number.isFinite(n))throw new Error("Invalid temperature");return n===0?null:n;}
+
+function cutAt(points,target){let previous=null;for(const p of points){const t=readTemp(p.corrected);if(t===null){previous=null;continue;}if(p.volume===0&&t>=target)return {value:0,status:"below_or_at_ibp"};if(t===target)return {value:p.volume/100,status:"exact",interval:[p.volume,p.volume]};if(t>target){if(!previous||previous.volume!==p.volume-5||previous.t>=target)return {value:null,status:"unbracketed"};return {value:(previous.volume+(p.volume-previous.volume)*(target-previous.t)/(t-previous.t))/100,status:"interpolated",interval:[previous.volume,p.volume]};}previous={volume:p.volume,t};}return {value:null,status:"not_reached"};}
+
+function calculateCuts(points){if(points.length!==21||points.some((p,i)=>p.volume!==i*5))throw new Error("Expected IBP and 5–100 mL in order");const warnings=[];let seen=false,ended=false,previous=null;for(const p of points){const t=readTemp(p.corrected);if(t===null){if(seen)ended=true;continue;}if(ended&&!warnings.includes("Missing intermediate corrected temperature"))warnings.push("Missing intermediate corrected temperature");if(previous!==null&&t<previous&&!warnings.includes("Non-monotonic corrected temperatures"))warnings.push("Non-monotonic corrected temperatures");if(p.volume>5&&!seen)warnings.push("Missing initial volume readings");seen=true;previous=t;}const boundaries=[200,275,350].map(t=>cutAt(points,t));const invalidCurve=warnings.length>0;const fractions=boundaries.map((b,i)=>{const low=i===0?{value:0}:boundaries[i-1];if(invalidCurve)return {value:0,status:"invalid_curve"};if(b.value===null)return {value:0,status:b.status};if(boundaries.slice(0,i).some(x=>x.value===null))return {value:0,status:"preceding_cut_unknown"};const v=b.value-low.value;if(v<0)return {value:0,status:"invalid_curve"};return {value:v,status:b.status};});return {boundaries,fractions,warnings};}
+const D86={readTemp,cutAt,calculateCuts};
+if(typeof module!=="undefined")module.exports=D86;
+if(typeof window!=="undefined")window.D86=D86;
+
+</script><script>
+"use strict";
+// Pressure and optional quadratic stem correction. All temperatures are °C, pressure is kPa.
+// Reference D86 3C profile, verified against the supplied LIMS IBP result.
+const referenceProfile=Object.freeze({stemCorrectionGroup:76,slope:0.0001955,timm:76,tamb:33});
+function requiredNumber(value,name){
+  if(value===null||value===undefined||String(value).trim()==="")throw new Error(name+" is required");
+  const n=Number(value);
+  if(!Number.isFinite(n))throw new Error(name+" must be finite");
+  return n;
+}
+function correctTemperature(reading,options={}){
+  if(reading===null||reading===undefined||String(reading).trim()===""||Number(reading)===0)
+    return {raw:null,pressureCorrected:null,stemAdjustment:null,corrected:null,appliesStemCorrection:false};
+  const raw=requiredNumber(reading,"Reading");
+  const p=requiredNumber(options.pressure,"Calculated barometric pressure");
+  if(p<=0)throw new Error("Barometric pressure must be positive (kPa)");
+  const therm=requiredNumber(options.thermometer,"Calculated thermometer ID");
+  const group=requiredNumber(options.stemCorrectionGroup,"Stem correction group");
+  if(therm<0||group<0||!Number.isInteger(group))throw new Error("Invalid thermometer group");
+  const pressureCorrected=raw+0.0009*(101.3-p)*(273+raw);
+  const appliesStemCorrection=Math.round(therm)===group;
+  let stemAdjustment=0;
+  if(appliesStemCorrection){
+    const slope=requiredNumber(options.slope,"Slope");
+    const timm=requiredNumber(options.timm,"Timm");
+    const tamb=requiredNumber(options.tamb,"Tamb");
+    stemAdjustment=slope*(pressureCorrected-timm)*(pressureCorrected-tamb);
+  }
+  const corrected=pressureCorrected-stemAdjustment;
+  if(!Number.isFinite(corrected))throw new Error("Correction result is not finite");
+  return {raw,pressureCorrected,stemAdjustment,corrected,appliesStemCorrection};
+}
+const D86Correction={correctTemperature,referenceProfile};
+if(typeof module!=="undefined")module.exports=D86Correction;
+if(typeof window!=="undefined")window.D86Correction=D86Correction;
+
+</script><script>
+"use strict";
+// Registry equations; L and RT are volume fractions. LC is the corrected loss fraction.
+function optionalNumber(v,name){
+ if(v===null||v===undefined||String(v).trim()==="")return null;
+ const n=Number(v);if(!Number.isFinite(n))throw Error(name+" must be numeric");return n;
+}
+function correctedLoss(loss,pressure){
+ const L=optionalNumber(loss,"Observed loss");if(L===null||L===0)return {fraction:null,percent:null};
+ const P=optionalNumber(pressure,"Barometric pressure");
+ if(P===null) return {fraction:null,percent:null};
+ const denominator=1+(101.3-P)/8.00;
+ if(P<=0||denominator<=0)throw Error("Pressure outside supported loss correction range");
+ const percent=0.5+(L*100-0.5)/denominator;
+ return {fraction:percent/100,percent};
+}
+function correctedRecovery(rt,loss,lc){
+ const RT=optionalNumber(rt,"Observed recovery"),L=optionalNumber(loss,"Observed loss");
+ if(RT===null||L===null)return null;
+ if(L===0)return RT;
+ const LC=optionalNumber(lc,"Corrected loss");return LC===null?null:RT+(L-LC);
+}
+function recoveryResults({recoveredMl,residueMl,lossMl,pressure,cracked=false}){
+ const toFraction=(v,label)=>{const n=optionalNumber(v,label);if(n===null)return null;if(n<0||n>100)throw Error(label+" must be between 0 and 100 mL");return n/100;};
+ const RT=toFraction(recoveredMl,"Observed recovery"),L=toFraction(lossMl,"Observed loss"),residue=toFraction(residueMl,"Observed residue");
+ const lc=correctedLoss(L,pressure),recovery=correctedRecovery(RT,L,lc.fraction);
+ const warnings=[];
+ if(RT!==null&&L!==null&&residue!==null&&Math.abs(RT+L+residue-1)>1e-8)warnings.push(cracked?"Cracked run: entered recovery, residue and loss do not total 100 mL. Unaccounted volume is not automatically treated as loss.":"Observed recovery, residue and loss do not total 100 mL.");
+ if(L!==null&&L!==0&&lc.fraction===null)warnings.push("Enter pressure for corrected loss and recovery.");
+ if(recovery!==null&&(recovery<0||recovery>1)||lc.fraction!==null&&(lc.fraction<0||lc.fraction>1))warnings.push("Corrected result outside physical volume fraction range; verify inputs.");
+ return {observedRecoveryFraction:RT,observedLossFraction:L,correctedRecoveryFraction:recovery,correctedRecoveryPercent:recovery===null?null:recovery*100,correctedLossFraction:lc.fraction,correctedLossPercent:lc.percent,residueReadingFraction:residue,residueReadingPercent:residue===null?null:residue*100,residueCalculatedFraction:residue===0?null:residue,residueCalculatedPercent:residue===null||residue===0?null:residue*100,warnings};
+}
+// Technician workflow: loss is derived only on a completed non-cracked run.
+function runRecovery({recoveredMl,residueMl,pressure,cracked=false,hasFbp=false}){
+ const RT=optionalNumber(recoveredMl,"Observed recovery");
+ if(RT!==null&&(RT<0||RT>100))throw Error("Observed recovery must be between 0 and 100 mL");
+ if(cracked){
+  const r=recoveryResults({recoveredMl:RT,residueMl:null,lossMl:0,pressure,cracked:true});
+  return {...r,observedLossFraction:null,lossInputForLims:0,residueInputForLims:0,completion:"cracked",warnings:hasFbp?["Both cracking and FBP entered; cracking takes precedence."]:[]};
+ }
+ if(!hasFbp){
+  return {...recoveryResults({recoveredMl:RT,residueMl:null,lossMl:null,pressure}),completion:"incomplete",lossInputForLims:null,residueInputForLims:null};
+ }
+ const residue=optionalNumber(residueMl,"Observed residue");
+ if(residue!==null&&(residue<0||residue>100))throw Error("Observed residue must be between 0 and 100 mL");
+ let loss=RT===null||residue===null?null:100-RT-residue;
+ if(loss!==null&&Math.abs(loss)<1e-10)loss=0;
+ if(loss!==null&&loss<0)throw Error("Recovery and residue exceed 100 mL");
+ return {...recoveryResults({recoveredMl:RT,residueMl:residue,lossMl:loss,pressure}),completion:"completed",lossInputForLims:loss===null?null:loss/100,residueInputForLims:residue===null?null:residue/100};
+}
+const D86Recovery={correctedLoss,correctedRecovery,recoveryResults,runRecovery};
+if(typeof module!=="undefined")module.exports=D86Recovery;
+if(typeof window!=="undefined")window.D86Recovery=D86Recovery;
+
+</script><script>
+"use strict";
+// Portable, monochrome report rendering; no calculation logic or external dependencies.
+function compactSvg(points,result){
+  const data=points.map(p=>({v:p.volume,t:p.corrected===null||p.corrected===undefined||String(p.corrected).trim()===""||Number(p.corrected)===0?null:Number(p.corrected)}));
+  if(data.some(p=>!Number.isFinite(p.v)||p.v<0||p.v>100||(p.t!==null&&!Number.isFinite(p.t))))throw new Error("Invalid graph data");
+  const valid=data.filter(p=>p.t!==null);
+  if(!valid.length)throw new Error("Enter corrected temperatures before exporting a graph.");
+  const lo=Math.min(0,...valid.map(p=>p.t)),hi=Math.max(400,...valid.map(p=>p.t));
+  const tick=Math.max(50,Math.ceil((hi-lo)/4/50)*50),bottom=Math.floor(lo/tick)*tick,top=Math.ceil(hi/tick)*tick;
+  if(!Number.isFinite(top-bottom)||top<=bottom)throw new Error("Temperature range is too large to plot.");
+  const x=v=>(38+v*2.92).toFixed(2),y=t=>(177-(t-bottom)/(top-bottom)*149).toFixed(2);
+  const s=['<svg xmlns="http://www.w3.org/2000/svg" width="360" height="220" viewBox="0 0 360 220" role="img" aria-label="Corrected distillation curve">','<rect width="360" height="220" fill="#ffffff"/>','<g font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#202020">','<text x="180" y="15" text-anchor="middle" font-size="12" font-weight="bold">Corrected distillation curve</text>','<text x="7" y="24">°C</text>'];
+  for(let i=0;i<=100;i+=20){s.push(`<path d="M${x(i)} 177v3" stroke="#555" fill="none"/><text x="${x(i)}" y="191" text-anchor="middle">${i}</text>`);}
+  const count=Math.round((top-bottom)/tick);
+  for(let i=0;i<=count;i++){const t=bottom+i*tick;s.push(`<path d="M38 ${y(t)}H330" stroke="#d9d9d9" stroke-width=".7" fill="none"/><text x="32" y="${(+y(t)+3.5).toFixed(2)}" text-anchor="end">${t}</text>`);}
+  s.push('<path d="M38 28V177H330" stroke="#444" fill="none"/>');
+  let path="",connected=false;
+  for(const p of data){if(p.t===null){connected=false;continue;}path+=(connected?"L":"M")+x(p.v)+" "+y(p.t)+" ";connected=true;}
+  const bad=result.warnings.length>0;
+  [200,275,350].forEach((target,i)=>{const b=result.boundaries[i];s.push(`<path d="M38 ${y(target)}H330" stroke="#999" stroke-dasharray="3 3" stroke-width=".7" fill="none"/><text x="334" y="${(+y(target)+3).toFixed(2)}" font-size="9">${target}</text>`);if(!bad&&b.value!==null&&b.status!=="below_or_at_ibp"){s.push(`<path d="M${x(b.value*100)} ${y(target)}V177" stroke="#888" stroke-dasharray="2 3" fill="none"/>`);}});
+  s.push(`<path d="${path}" stroke="#222" stroke-width="1.7" stroke-linejoin="round" fill="none"/>`);
+  for(const p of valid)s.push(`<circle cx="${x(p.v)}" cy="${y(p.t)}" r="1.8" fill="#222"/>`);
+  [200,275,350].forEach((t,i)=>{const b=result.boundaries[i];if(!bad&&b.value!==null&&b.status!=="below_or_at_ibp")s.push(`<circle cx="${x(b.value*100)}" cy="${y(t)}" r="3" stroke="#222" fill="#fff" stroke-width="1.2"/>`);});
+  s.push('<text x="184" y="205" text-anchor="middle" font-size="10">Recovered volume (mL)</text>');
+  s.push(`<text x="180" y="216" text-anchor="middle" font-size="8" fill="#555">${bad?"Invalid curve — cut markers withheld": "Measured corrected temperatures only"}</text></g></svg>`);
+  return s.join("\n");
+}
+if(typeof module!=="undefined")module.exports={compactSvg};
+if(typeof window!=="undefined")window.D86Report={compactSvg};
+
+</script><script>
+"use strict";
+const $=id=>document.getElementById(id);
+const metadataIds=["sample","pressure","thermometer","ambient","charge","dryRaw","dryCorrected","fbpRaw","fbpCorrected","crackRaw","crackCorrected","recovery","residue","observedLoss","crackVolume"];
+const names=["Naphtha · 200°C","Kerosene · 275°C","Light Gas Oil · 350°C"];
+const labels={below_or_at_ibp:"At or below IBP",exact:"Exact match",interpolated:"Interpolated",unbracketed:"No measured bracket",not_reached:"Cutoff not reached",preceding_cut_unknown:"Preceding cut unknown",invalid_curve:"Invalid curve"};
+for(let i=0;i<=20;i++){let v=i*5;let tr=document.createElement("tr");tr.innerHTML='<td>'+ (v===0?'IBP (0 mL)':v+' mL') +'</td><td><input type="number" step="any" id="raw'+v+'" aria-label="Raw '+v+' mL temperature"></td><td><input type="number" step="any" id="corrected'+v+'" aria-label="Corrected '+v+' mL temperature"></td><td id="reported'+v+'" class="reported"></td>'; $("tempRows").append(tr);}
+const correctionSettingsIds=["stemGroup","slope","timm","tamb"];
+const pairs=Array.from({length:21},(_,i)=>["raw"+i*5,"corrected"+i*5]).concat([["dryRaw","dryCorrected"],["fbpRaw","fbpCorrected"],["crackRaw","crackCorrected"]]);
+function loadReferenceProfile(){const p=D86Correction.referenceProfile;$("stemGroup").value=p.stemCorrectionGroup;$("slope").value=p.slope;$("timm").value=p.timm;$("tamb").value=p.tamb;}
+$("resetProfile").onclick=()=>{loadReferenceProfile();safeRun();};
+function automatic(){return $("correctionMode").value==="automatic";}
+function correctionOptions(){return {pressure:$("pressure").value,thermometer:$("thermometer").value,stemCorrectionGroup:$("stemGroup").value,slope:$("slope").value,timm:$("timm").value,tamb:$("tamb").value};}
+function syncMode(){for(const [,out] of pairs)$(out).readOnly=automatic();}
+function applyCorrections(){if(!automatic())return;for(const [,out] of pairs)$(out).value="";const opts=correctionOptions();const values=pairs.map(([raw])=>D86Correction.correctTemperature($(raw).value,opts));values.forEach((v,i)=>$(pairs[i][1]).value=v.corrected===null?"":String(v.corrected));}
+function gather(){return Array.from({length:21},(_,i)=>({volume:i*5,raw:$("raw"+i*5).value,corrected:$("corrected"+i*5).value}));}
+function clearDerived(message){renderReported(true);$("observedLoss").value="";$("recoveryRows").innerHTML="";$("recoveryWarnings").textContent="";$("resultRows").innerHTML="";$("boundaryRows").innerHTML="";$("curve").innerHTML="";$("compactPreview").textContent=message;$("warnings").textContent=message;for(const id of ["export","copy","exportSvg","exportPng"])$(id).disabled=true;}
+function safeRun(){try{return run();}catch(e){clearDerived(e.message);return null;}}
+function chart(points,boundaries){const data=points.map(p=>({v:p.volume,t:D86.readTemp(p.corrected)}));const finite=data.filter(p=>p.t!==null);const low=Math.min(0,...finite.map(p=>p.t));const high=Math.max(400,...finite.map(p=>p.t+15));const step=Math.max(100,Math.ceil((high-low)/5/100)*100);const top=Math.ceil(high/step)*step,bottom=Math.floor(low/step)*step;const X=v=>46+v*3.96,Y=t=>268-(t-bottom)/(top-bottom)*244;let s='<g stroke="currentColor" opacity=".3" fill="none"><path d="M46 24V268H442"/></g>';for(let i=0;i<=100;i+=20){s+='<text x="'+X(i)+'" y="285" text-anchor="middle" font-size="11" fill="currentColor">'+i+'</text>';}for(let t=bottom;t<=top;t+=step){s+='<line x1="46" x2="442" y1="'+Y(t)+'" y2="'+Y(t)+'" stroke="currentColor" opacity=".12"/><text x="40" y="'+(Y(t)+4)+'" text-anchor="end" font-size="11" fill="currentColor">'+t+'</text>';}let d="",connected=false;for(const p of data){if(p.t===null){connected=false;continue;}d+=(connected?"L":"M")+X(p.v)+" "+Y(p.t)+" ";connected=true;s+='<circle cx="'+X(p.v)+'" cy="'+Y(p.t)+'" r="2.8" fill="currentColor"/>';}s+='<path d="'+d+'" fill="none" stroke="#4e96c4" stroke-width="2.5"/>';[200,275,350].forEach((t,i)=>{const b=boundaries[i];s+='<line x1="46" x2="442" y1="'+Y(t)+'" y2="'+Y(t)+'" stroke="#b17f3f" stroke-dasharray="4 4" opacity=".8"/><text x="440" y="'+(Y(t)-5)+'" text-anchor="end" font-size="11" fill="currentColor">'+t+'°C</text>';if(b.value!==null&&b.status!=="below_or_at_ibp")s+='<path d="M'+X(b.value*100)+' '+Y(t)+'V268" stroke="#b17f3f" stroke-dasharray="3 3"/><circle cx="'+X(b.value*100)+'" cy="'+Y(t)+'" r="4" fill="#b17f3f"/>';});s+='<text x="244" y="304" text-anchor="middle" font-size="12" fill="currentColor">Recovered volume (mL)</text><text x="10" y="18" font-size="11" fill="currentColor">°C</text>';$("curve").innerHTML=s;}
+function updateReportPreview(points,result){const target=$("compactPreview");try{target.innerHTML=D86Report.compactSvg(points,result);$("exportSvg").disabled=false;$("exportPng").disabled=false;}catch(e){target.textContent=e.message;$("exportSvg").disabled=true;$("exportPng").disabled=true;}}
+function currentReportSvg(){const r=run();return D86Report.compactSvg(r.points,r); }
+function downloadGraph(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+$("exportSvg").onclick=()=>{try{downloadGraph(new Blob([currentReportSvg()],{type:"image/svg+xml;charset=utf-8"}),"D86_distillation_compact.svg");$("graphFeedback").textContent="SVG export started.";}catch(e){$("graphFeedback").textContent=e.message;}};
+$("exportPng").onclick=async()=>{const button=$("exportPng");button.disabled=true;let url;try{url=URL.createObjectURL(new Blob([currentReportSvg()],{type:"image/svg+xml;charset=utf-8"}));const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Could not render SVG for PNG export."));img.src=url;});const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=660;const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas unavailable.");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw new Error("PNG encoding failed.");downloadGraph(blob,"D86_distillation_compact.png");$("graphFeedback").textContent="PNG export started.";}catch(e){$("graphFeedback").textContent=e.message;}finally{if(url)URL.revokeObjectURL(url);safeRun();}};
+function knownCut(f){return ["exact","interpolated","below_or_at_ibp"].includes(f.status);}
+function formatCut(f,d,scale){return knownCut(f)?(f.value*scale).toFixed(d):"—";}
+function renderReported(clear=false){for(let i=0;i<=20;i++){const v=Number($("corrected"+i*5).value);$("reported"+i*5).textContent=!clear&&v!==0&&Number.isFinite(v)?String(Math.sign(v)*Math.round(Math.abs(v))):"";}for(const key of ["dry","fbp","crack"]){const v=Number($(key+"Corrected").value);$(key+"Reported").textContent=!clear&&v!==0&&Number.isFinite(v)?String(Math.sign(v)*Math.round(Math.abs(v))):"";}}
+function renderRecovery(){const cracked=Number($("crackRaw").value)!==0||Number($("crackCorrected").value)!==0||Number($("crackVolume").value)>0;const hasFbp=Number($("fbpRaw").value)!==0||Number($("fbpCorrected").value)!==0;$("residue").disabled=cracked||!hasFbp;if(cracked)$("residue").value="";$("observedLoss").value="";try{const r=D86Recovery.runRecovery({recoveredMl:$("recovery").value,residueMl:$("residue").value,pressure:$("pressure").value,cracked,hasFbp});$("observedLoss").value=r.observedLossFraction===null?"":String(Number((r.observedLossFraction*100).toFixed(10)));const fmt=(n,d)=>n===null?"—":n.toFixed(d);$("recoveryRows").innerHTML=[["Corrected recovery",r.correctedRecoveryFraction,r.correctedRecoveryPercent],["Residue",r.residueCalculatedFraction,r.residueCalculatedPercent],["Corrected loss",r.correctedLossFraction,r.correctedLossPercent]].map(([n,f,p])=>"<tr><td>"+n+"</td><td>"+fmt(f,3)+"</td><td>"+fmt(p,1)+"</td></tr>").join("");$("recoveryWarnings").textContent=r.warnings.join("\n");return r;}catch(e){$("recoveryRows").innerHTML="";$("recoveryWarnings").textContent=e.message;return {error:e.message};}}
+function run(){applyCorrections();renderReported();const recoveryResults=renderRecovery();const points=gather();const result=D86.calculateCuts(points);$("resultRows").innerHTML=result.fractions.map((f,i)=>'<tr><td>'+names[i]+'<br><span class="status '+(f.value===0&&f.status!=="below_or_at_ibp"?"bad":"")+'">'+labels[f.status]+'</span></td><td>'+formatCut(f,3,1)+'</td><td>'+formatCut(f,1,100)+'</td></tr>').join("");$("boundaryRows").innerHTML=result.boundaries.map((b,i)=>'<tr><td>'+[200,275,350][i]+'°C</td><td>'+(result.warnings.length||b.value===null?'—':(b.value*100).toFixed(3))+'</td><td>'+(!result.warnings.length&&b.interval?b.interval.join('–'):'—')+'</td></tr>').join("");$("warnings").textContent=result.warnings.join("\n");chart(points,result.warnings.length?result.boundaries.map(b=>({...b,value:null})):result.boundaries);updateReportPreview(points,result);$("export").disabled=false;$("copy").disabled=false;return {schemaVersion:5,recoveryResults,correctionMode:$("correctionMode").value,correctionSettings:automatic()?correctionOptions():null,metadata:Object.fromEntries(metadataIds.map(id=>[id,$(id).value])),points,...result,reportableFractions:result.fractions.map(f=>knownCut(f)?f.value:null)};}
+document.addEventListener("input",e=>{if(e.target.id!=="correctionMode")safeRun();});
+$("correctionMode").addEventListener("change",()=>{for(const [,out] of pairs)$(out).value="";syncMode();safeRun();});
+$("clear").onclick=()=>{for(const input of document.querySelectorAll("input"))if(input.id!=="charge"&&!correctionSettingsIds.includes(input.id))input.value="";$("feedback").textContent="";$("graphFeedback").textContent="";$("pasteReadings").value="";safeRun();};
+$("reference").onclick=()=>{$("correctionMode").value="automatic";syncMode();$("clear").click();loadReferenceProfile();$("pressure").value=92.2;$("thermometer").value=76.251;$("ambient").value=22.2;[45,53,63,71,81,88,97,108,117,129,145,162,183,220,254,287].forEach((t,i)=>$("raw"+i*5).value=t);$("crackRaw").value=320;$("recovery").value=80;safeRun();};
+$("applyPaste").onclick=()=>{const lines=$("pasteReadings").value.replace(/\r/g,"").split("\n");if(lines.length>21&&lines[lines.length-1]==="")lines.pop();if(lines.length>21||lines.some(x=>x.trim()!==""&&!Number.isFinite(Number(x)))){$("feedback").textContent="Paste at most 21 numeric or blank lines.";return;}const prefix=automatic()?"raw":"corrected";for(let i=0;i<=20;i++)$(prefix+i*5).value=lines[i]?.trim()??"";safeRun();};
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||!e.target.id.match(/^(raw|corrected)\d+$/))return;const [,prefix,v]=e.target.id.match(/^(raw|corrected)(\d+)$/);if(Number(v)<100){e.preventDefault();$(prefix+(Number(v)+5)).focus();$(prefix+(Number(v)+5)).select();}});
+$("example").onclick=()=>{$("correctionMode").value="manual_corrected";syncMode();$("clear").click();[80,100,120,150,170,190,210,230,250,270,290,310,330,345,360].forEach((t,i)=>$("corrected"+i*5).value=t);$("crackVolume").value=72;run();};
+$("export").onclick=()=>{const b=new Blob([JSON.stringify(run(),null,2)],{type:"application/json"});const url=URL.createObjectURL(b);const a=document.createElement("a");a.href=url;a.download="D86_run.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$("copy").onclick=async()=>{const r=run();const text=names.map((n,i)=>n+"\t"+formatCut(r.fractions[i],3,1)+"\t"+formatCut(r.fractions[i],1,100)+"\t"+labels[r.fractions[i].status]).join("\n")+"\n"+[["Corrected recovery",r.recoveryResults.correctedRecoveryFraction],["Residue",r.recoveryResults.residueCalculatedFraction],["Corrected loss",r.recoveryResults.correctedLossFraction]].map(([n,v])=>n+"\t"+(v==null?"":v.toFixed(3))+"\t"+(v==null?"":(v*100).toFixed(1))).join("\n");try{await navigator.clipboard.writeText(text);$("feedback").textContent="Results copied.";}catch(e){$("feedback").textContent="Clipboard unavailable. Use Export JSON.";}};loadReferenceProfile();syncMode();safeRun();
+</script></body></html>
