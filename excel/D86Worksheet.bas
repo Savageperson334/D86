@@ -30,6 +30,8 @@ Public Function D86Corrected(ByVal raw As Variant, ByVal manual As Variant, ByVa
     ByVal pressure As Variant, ByVal therm As Variant, ByVal group As Variant, _
     ByVal slope As Variant, ByVal timm As Variant, ByVal tamb As Variant) As Variant
     Dim p As Double, t As Double, g As Double, tp As Double
+    raw = Scalar(raw): manual = Scalar(manual): pressure = Scalar(pressure): therm = Scalar(therm)
+    group = Scalar(group): slope = Scalar(slope): timm = Scalar(timm): tamb = Scalar(tamb)
     D86Corrected = ""
     If mode = "Manual" Then
         If Measured(manual) Then D86Corrected = CDbl(manual)
@@ -138,6 +140,7 @@ End Function
 
 Public Function D86ObservedLoss(ByVal state As String, ByVal recovery As Variant, ByVal residue As Variant) As Variant
     Dim v As Double
+    recovery = Scalar(recovery): residue = Scalar(residue)
     D86ObservedLoss = ""
     If state <> "Completed" Then Exit Function
     If Not Present(recovery) Or Not Present(residue) Then Exit Function
@@ -153,6 +156,7 @@ End Function
 
 Public Function D86Loss(ByVal lossMl As Variant, ByVal pressure As Variant) As Variant
     Dim d As Double
+    lossMl = Scalar(lossMl): pressure = Scalar(pressure)
     D86Loss = ""
     If IsError(lossMl) Then D86Loss = lossMl: Exit Function
     If Not Measured(lossMl) Then Exit Function
@@ -163,6 +167,7 @@ Public Function D86Loss(ByVal lossMl As Variant, ByVal pressure As Variant) As V
 End Function
 
 Public Function D86Recovery(ByVal state As String, ByVal recovery As Variant, ByVal lossMl As Variant, ByVal lc As Variant) As Variant
+    recovery = Scalar(recovery): lossMl = Scalar(lossMl): lc = Scalar(lc)
     D86Recovery = ""
     If Not Present(recovery) Then Exit Function
     If CDbl(recovery) < 0 Or CDbl(recovery) > 100 Then D86Recovery = CVErr(xlErrNum): Exit Function
@@ -177,6 +182,7 @@ Public Function D86Recovery(ByVal state As String, ByVal recovery As Variant, By
 End Function
 
 Public Function D86Residue(ByVal state As String, ByVal residue As Variant) As Variant
+    residue = Scalar(residue)
     D86Residue = ""
     If state <> "Completed" Then Exit Function
     If Not Measured(residue) Then Exit Function
@@ -207,7 +213,7 @@ Private Sub AddControl(ByVal ws As Worksheet, ByVal caption As String, ByVal mac
     sh.TextFrame.Characters.Font.Color = RGB(255, 255, 255)
     sh.Fill.ForeColor.RGB = RGB(35, 91, 131)
     sh.Line.Visible = msoFalse
-    sh.OnAction = "'" & Replace(ws.Parent.Name, "'", "''") & "'!" & macro
+    sh.OnAction = "D86Worksheet." & macro
 End Sub
 
 Public Sub D86Build()
@@ -324,6 +330,7 @@ Private Sub BuildSheet(ByVal ws As Worksheet)
         .PageSetup.Orientation = xlLandscape
         .PageSetup.Zoom = False: .PageSetup.FitToPagesWide = 1: .PageSetup.FitToPagesTall = 1
     End With
+    ws.Calculate
     BuildGraph ws
 End Sub
 
