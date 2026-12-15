@@ -5,17 +5,25 @@ Option Explicit
 ' Import into a blank macro-enabled workbook and run D86Build.
 ' All cut calculations use unrounded corrected temperatures.
 
+Private Function Scalar(ByVal v As Variant) As Variant
+    If IsObject(v) Then
+        Scalar = v.Value2
+    Else
+        Scalar = v
+    End If
+End Function
+
 Private Function Present(ByVal v As Variant) As Boolean
-    If IsObject(v) Then v = v.Value2
-    If IsError(v) Or IsEmpty(v) Or IsNull(v) Then Exit Function
-    If Len(Trim$(CStr(v))) = 0 Then Exit Function
-    Present = IsNumeric(v)
+    Dim x As Variant
+    x = Scalar(v)
+    If IsError(x) Or IsEmpty(x) Or IsNull(x) Then Exit Function
+    If Len(Trim$(CStr(x))) = 0 Then Exit Function
+    Present = IsNumeric(x)
 End Function
 
 Private Function Measured(ByVal v As Variant) As Boolean
-    If IsObject(v) Then v = v.Value2
     If Not Present(v) Then Exit Function
-    Measured = (CDbl(v) <> 0)
+    Measured = (CDbl(Scalar(v)) <> 0)
 End Function
 
 Public Function D86Corrected(ByVal raw As Variant, ByVal manual As Variant, ByVal mode As String, _
@@ -421,7 +429,7 @@ Public Sub D86RefreshGraph()
 End Sub
 
 Public Sub D86ExportGraph()
-    Dim ws As Worksheet, dest As Variant
+    Dim ws As Worksheet, dest As Variant, co As ChartObject, oldW As Double, oldH As Double, failed As Boolean
     Set ws = ThisWorkbook.Worksheets("D86")
     ws.Calculate
     If WorksheetFunction.Count(ws.Range("D9:D29")) = 0 Then
@@ -431,9 +439,19 @@ Public Sub D86ExportGraph()
     dest = Application.GetSaveAsFilename("D86_distillation_compact.png", "PNG Image (*.png), *.png")
     If VarType(dest) = vbBoolean Then Exit Sub
     If LCase$(Right$(CStr(dest), 4)) <> ".png" Then dest = CStr(dest) & ".png"
-    If Not ws.ChartObjects("D86Curve").Chart.Export(CStr(dest), "PNG") Then
-        MsgBox "Excel could not export the chart.", vbExclamation
-    End If
+    Set co = ws.ChartObjects("D86Curve")
+    oldW = co.Width: oldH = co.Height
+    On Error GoTo ExportFailed
+    co.Width = 810: co.Height = 495
+    failed = Not co.Chart.Export(CStr(dest), "PNG")
+    GoTo RestoreChart
+ExportFailed:
+    failed = True
+RestoreChart:
+    On Error Resume Next
+    co.Width = oldW: co.Height = oldH
+    On Error GoTo 0
+    If failed Then MsgBox "Excel could not export the chart.", vbExclamation
 End Sub
 
 Public Sub D86SelfTest()
