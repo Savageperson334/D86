@@ -6,12 +6,14 @@ Option Explicit
 ' All cut calculations use unrounded corrected temperatures.
 
 Private Function Present(ByVal v As Variant) As Boolean
-    If IsError(v) Or IsEmpty(v) Then Exit Function
+    If IsObject(v) Then v = v.Value2
+    If IsError(v) Or IsEmpty(v) Or IsNull(v) Then Exit Function
     If Len(Trim$(CStr(v))) = 0 Then Exit Function
     Present = IsNumeric(v)
 End Function
 
 Private Function Measured(ByVal v As Variant) As Boolean
+    If IsObject(v) Then v = v.Value2
     If Not Present(v) Then Exit Function
     Measured = (CDbl(v) <> 0)
 End Function
@@ -102,14 +104,16 @@ Private Function CutResult(ByVal temps As Range, ByVal index As Long, ByRef stat
     If Len(status) > 0 Then Exit Function
     If index < 1 Or index > 3 Then status = "Invalid cutoff": Exit Function
     targets = Array(200#, 275#, 350#)
-    For i = 0 To index - 1
+    v = Boundary(temps, CDbl(targets(index - 1)), st)
+    If Not Present(v) Then status = st: Exit Function
+    Dim high As Double, highStatus As String
+    high = CDbl(v): highStatus = st
+    For i = 0 To index - 2
         v = Boundary(temps, CDbl(targets(i)), st)
-        If Not Present(v) Then
-            If i = index - 1 Then status = st Else status = "Preceding cut unknown"
-            Exit Function
-        End If
-        If i < index - 1 Then lo = CDbl(v)
+        If Not Present(v) Then status = "Preceding cut unknown": Exit Function
+        lo = CDbl(v)
     Next i
+    v = high: st = highStatus
     If CDbl(v) < lo Then status = "Invalid curve": Exit Function
     status = st: CutResult = CDbl(v) - lo
 End Function
@@ -433,10 +437,11 @@ Public Sub D86ExportGraph()
 End Sub
 
 Public Sub D86SelfTest()
-    Dim temp As Workbook, ws As Worksheet, failed As String
+    Dim ws As Worksheet, prior As Object, failed As String, alerts As Boolean
+    alerts = Application.DisplayAlerts
     On Error GoTo FailedTest
-    Set temp = Workbooks.Add(xlWBATWorksheet)
-    Set ws = temp.Worksheets(1)
+    Set prior = ActiveSheet
+    Set ws = ThisWorkbook.Worksheets.Add
     BuildSheet ws
     ReferenceRun ws
     CheckNear ws.Range("D9"), 47.68549404089863
@@ -452,13 +457,21 @@ Public Sub D86SelfTest()
     CheckNear ws.Range("B38"), 3
     CheckNear ws.Range("I16"), 0.0175
     CheckNear ws.Range("I14"), 0.9725
-    temp.Close False
-    MsgBox "D86 reference and completed recovery checks passed.", vbInformation
-    Exit Sub
+    GoTo FinishTest
 FailedTest:
     failed = Err.Description
-    If Not temp Is Nothing Then temp.Close False
-    MsgBox "D86 self-test failed: " & failed, vbExclamation
+FinishTest:
+    On Error Resume Next
+    Application.DisplayAlerts = False
+    If Not ws Is Nothing Then ws.Delete
+    Application.DisplayAlerts = alerts
+    If Not prior Is Nothing Then prior.Activate
+    On Error GoTo 0
+    If Len(failed) = 0 Then
+        MsgBox "D86 reference and completed recovery checks passed.", vbInformation
+    Else
+        MsgBox "D86 self-test failed: " & failed, vbExclamation
+    End If
 End Sub
 
 Private Sub CheckNear(ByVal c As Range, ByVal expected As Double)
