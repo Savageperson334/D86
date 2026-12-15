@@ -4,9 +4,9 @@ A small browser-first laboratory calculation prototype, with a future equivalent
 
 ## Use
 
-Open index.html in a browser with engine.js in the same directory. No build, backend, account, or dependencies. The application is suitable for GitHub Pages (deployment settings must be enabled separately).
+Open index.html in a browser with engine.js and report-graph.js in the same directory. No build, backend, account, or dependencies. The application is suitable for GitHub Pages (deployment settings must be enabled separately).
 
-Version 0.1 requires manual entry of **corrected** temperatures. Raw readings and correction metadata are recorded independently. Raw temperatures never flow directly into cut interpolation.
+Version 0.2 requires manual entry of **corrected** temperatures. Raw readings and correction metadata are recorded independently. Raw temperatures never flow directly into cut interpolation.
 
 ## Calculation contract
 
@@ -35,3 +35,9 @@ Version 0.1 requires manual entry of **corrected** temperatures. Raw readings an
 - engine.test.js: dependency-free synthetic fixtures; run with Node using `node engine.test.js`.
 
 No sample records, company-specific MAP IDs, or proprietary thermometer data are included. The workbook and automatic temperature adjustments are intentionally not implemented yet.
+
+## Compact report graph (0.2)
+
+Expand Compact report graph below the interactive chart. Export a white-background monochrome SVG (360 × 220 layout) or a 3× PNG (1080 × 660 pixels). The report renderer uses the same corrected readings and cumulative cutoff results as the worksheet; it never uses raw temperatures. Missing points break the line, and invalid curves suppress cut markers. Empty runs cannot be exported. Sample identifiers are excluded.
+
+For future JasperReports work, retain PNG as the raster interchange option and SVG as the vector source. The actual report image expression, dimensions, data source and renderer support depend on the deployed JasperReports version and configuration. No JasperReports template or LIMS integration is implemented. The same visual specification can be reproduced in the eventual Excel/VBA tool.
