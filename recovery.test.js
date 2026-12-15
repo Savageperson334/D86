@@ -17,3 +17,23 @@ assert.equal(recoveryResults({recoveredMl:96,residueMl:1,lossMl:"",pressure:93.3
 assert.equal(recoveryResults({recoveredMl:96,residueMl:1,lossMl:4,pressure:93.3}).warnings.length,1);
 assert.throws(()=>correctedLoss(.03,109.3));
 console.log("Recovery and loss fixtures passed");
+
+const {runRecovery}=require("./recovery.js");
+const finished=runRecovery({recoveredMl:96,residueMl:1,pressure:93.3,hasFbp:true});
+near(finished.observedLossFraction,.03);near(finished.correctedRecoveryFraction,.9725);
+near(finished.correctedLossFraction,.0175);
+const crackedRun=runRecovery({recoveredMl:80,residueMl:5,pressure:92.2,cracked:true});
+assert.equal(crackedRun.correctedRecoveryFraction,.8);
+assert.equal(crackedRun.observedLossFraction,null);
+assert.equal(crackedRun.residueReadingFraction,null);
+assert.equal(crackedRun.correctedLossFraction,null);
+assert.equal(crackedRun.lossInputForLims,0);
+assert.equal(crackedRun.residueInputForLims,0);
+assert.equal(crackedRun.warnings.length,0);
+const incomplete=runRecovery({recoveredMl:80,residueMl:1,pressure:92.2});
+assert.equal(incomplete.observedLossFraction,null);assert.equal(incomplete.correctedRecoveryFraction,null);
+assert.equal(runRecovery({recoveredMl:99,residueMl:"",pressure:92.2,hasFbp:true}).observedLossFraction,null);
+const noLoss=runRecovery({recoveredMl:99,residueMl:1,pressure:92.2,hasFbp:true});
+assert.equal(noLoss.observedLossFraction,0);assert.equal(noLoss.correctedLossFraction,null);near(noLoss.correctedRecoveryFraction,.99);
+assert.throws(()=>runRecovery({recoveredMl:99,residueMl:2,pressure:92.2,hasFbp:true}));
+console.log("Completed, cracked and incomplete run workflow fixtures passed");
