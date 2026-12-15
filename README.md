@@ -6,7 +6,7 @@ A small browser-first laboratory calculation prototype, with a future equivalent
 
 Open index.html in a browser with engine.js, corrections.js, recovery.js and report-graph.js in the same directory. No build, backend, account, or dependencies. The application is suitable for GitHub Pages (deployment settings must be enabled separately).
 
-Version 0.5 defaults to automatic correction with the verified D86 3C reference profile. Manual corrected-temperature entry remains available. Raw temperatures never flow directly into cut interpolation.
+Version 0.6 defaults to automatic correction with the verified D86 3C reference profile. Manual corrected-temperature entry remains available. Raw temperatures never flow directly into cut interpolation.
 
 ## Calculation contract
 
@@ -71,9 +71,13 @@ Registry equations:
 - Loss volume %: `IF(L=0,"",0.5+((L*100-0.5)/(1+(101.3-P)/8.00)))`
 - Loss volume fraction: `IF(L=0,"",(0.5+((L*100-0.5)/(1+(101.3-P)/8.00)))/100)`
 
-The tool accepts observed recovery, residue and loss in mL for the fixed 100 mL charge. It converts the inputs to volume fractions, computes both loss outputs, then computes corrected recovery with LC set to corrected loss fraction. This linkage and the loss input units need confirmation against Method Analyte Parameter: the registry description mentions mL but the equation multiplies L by 100. Observed loss must be entered explicitly; blank does not imply zero or derive a loss from recovery and residue. Explicit zero loss produces blank loss outputs and unchanged recovery. Residue shown is the observed reading, not a newly inferred correction. A volume balance warning checks the entered inputs. No rounded intermediate values are used. Guards for invalid physical inputs and singular pressure are prototype choices. Run `node recovery.test.js` for numerical regression fixtures.
+The tool accepts observed recovery, residue and loss in mL for the fixed 100 mL charge. It converts the inputs to volume fractions, computes both loss outputs, then computes corrected recovery with LC set to corrected loss fraction. A supplied Recovered Result Details screenshot confirms RT and L are Reading parameters, LC is the Calculated Value of Distillation Loss, and V is an unused sample-volume parameter. The loss equation itself uses L*100, consistent with a fractional input; a nonzero-loss LIMS reference remains needed. Observed loss must be entered explicitly; blank does not imply zero or derive a loss from recovery and residue. Explicit zero loss produces blank loss outputs and unchanged recovery. Residue preserves the observed reading but returns a blank calculated result when the reading is zero, matching the reference sample. A volume balance warning checks the entered inputs. No rounded intermediate values are used. Guards for invalid physical inputs and singular pressure are prototype choices. Run `node recovery.test.js` for numerical regression fixtures.
 
 Other supplied registry equations, not yet wired into the worksheet:
 
 - D86 Density Check: `IF(C1>0.1,C1,C2)`; confirm both density parameter references.
 - D86 204 Distillation Recovery: `IF(C1<2,"<2",((C1/C2)/(C3/C4))*100)`; separate mass/density-based calculation; confirm parameter assignments before integrating.
+
+## Cracked-run LIMS reference (0.6)
+
+Run `node lims-reference.test.js` to check a complete de-identified reference curve against the supplied LIMS calculated values. All 16 measured curve temperatures and the cracked temperature match within 1e-9 °C. Unmeasured temperatures remain blank. Calculated thermometer ID is 76.251 (entered ID 76.25); exact Reading + Constant configuration remains to be confirmed. Observed recovery is 80 mL, residue and loss readings zero; recovery remains 0.800 and the calculated residue and loss are blank. No loss is inferred from the unaccounted 20 mL on this cracked run. Naphtha and kerosene from interpolation are 0.6236359319757244 and 0.11701002778450487; historical manual results are 0.620 and 0.120, consistent with whole-mL rounding. Light gas oil cutoff was not reached: the engine returns zero with a not_reached status, whereas the historical LIMS calculated result is blank. Final output rounding and blank policies still need reconciliation. The fixture checks the calculation modules, not browser rendering.
