@@ -4,9 +4,9 @@ A small browser-first laboratory calculation prototype, with a future equivalent
 
 ## Use
 
-Open index.html in a browser with engine.js and report-graph.js in the same directory. No build, backend, account, or dependencies. The application is suitable for GitHub Pages (deployment settings must be enabled separately).
+Open index.html in a browser with engine.js, corrections.js and report-graph.js in the same directory. No build, backend, account, or dependencies. The application is suitable for GitHub Pages (deployment settings must be enabled separately).
 
-Version 0.2 requires manual entry of **corrected** temperatures. Raw readings and correction metadata are recorded independently. Raw temperatures never flow directly into cut interpolation.
+Version 0.3 supports manual corrected temperatures or automatic correction using locally entered instrument settings. Raw temperatures never flow directly into cut interpolation.
 
 ## Calculation contract
 
@@ -34,7 +34,7 @@ Version 0.2 requires manual entry of **corrected** temperatures. Raw readings an
 - engine.js: pure corrected-temperature cut calculations, isolated from UI.
 - engine.test.js: dependency-free synthetic fixtures; run with Node using `node engine.test.js`.
 
-No sample records, company-specific MAP IDs, or proprietary thermometer data are included. The workbook and automatic temperature adjustments are intentionally not implemented yet.
+No sample records, company-specific MAP IDs, or proprietary thermometer data are included. The workbook is not implemented yet.
 
 ## Compact report graph (0.2)
 
@@ -44,4 +44,8 @@ For future JasperReports work, retain PNG as the raster interchange option and S
 
 ## Temperature correction core (staged)
 
-`corrections.js` implements pressure correction followed by a configurable thermometer-group correction. Input pressure and thermometer ID are the calculated LIMS values, not assumed raw readings. The pressure-corrected temperature is `raw + 0.0009 * (101.3 - pressure) * (273 + raw)`. When the rounded thermometer ID equals the configured correction group, subtract `slope * (pressureCorrected - timm) * (pressureCorrected - tamb)`. Missing/zero raw readings return null. The correction constants must be supplied explicitly; room temperature is not substituted for the constant tamb. The browser still accepts manually entered corrected temperatures until the actual calibration profiles and parameter mapping are supplied. No intermediate rounding is applied. The equation is confirmed for an IBP example; applicability to other analytes and exact reporting rounding remain to be verified. Run `node corrections.test.js` for synthetic regression fixtures. No actual calibration constants or sample records are stored.
+`corrections.js` implements pressure correction followed by a configurable thermometer-group correction. Input pressure and thermometer ID are the calculated LIMS values, not assumed raw readings. The pressure-corrected temperature is `raw + 0.0009 * (101.3 - pressure) * (273 + raw)`. When the rounded thermometer ID equals the configured correction group, subtract `slope * (pressureCorrected - timm) * (pressureCorrected - tamb)`. Missing/zero raw readings return null. The correction constants must be supplied explicitly; room temperature is not substituted for the constant tamb. The browser supports both manually entered corrected temperatures and automatic correction with locally entered constants. No intermediate rounding is applied. The same calculation is assigned to IBP, all recovered-volume points, dry point, FBP and cracked temperature in the reference method; shared constant assignments and exact reporting rounding still require verification. Run `node corrections.test.js` for synthetic regression fixtures. No actual calibration constants or sample records are stored.
+
+## Automatic corrections (0.3)
+
+Choose Automatic correction, enter calculated pressure and thermometer ID, then open Local thermometer correction settings and supply the correction group and constants. Enter raw temperatures; corrected values are read-only and automatically calculated. Missing required settings block the derived outputs and graph export rather than falling back to raw temperatures. Switching correction mode clears the corrected column to prevent mixing results. The current prototype assumes a single set of correction constants across all temperature points. Actual calibration settings remain outside the repository. JSON exports in automatic mode contain the settings used for traceability; keep such exports private when they contain internal configuration or sample data.
