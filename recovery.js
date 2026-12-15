@@ -19,15 +19,15 @@ function correctedRecovery(rt,loss,lc){
  if(L===0)return RT;
  const LC=optionalNumber(lc,"Corrected loss");return LC===null?null:RT+(L-LC);
 }
-function recoveryResults({recoveredMl,residueMl,lossMl,pressure}){
+function recoveryResults({recoveredMl,residueMl,lossMl,pressure,cracked=false}){
  const toFraction=(v,label)=>{const n=optionalNumber(v,label);if(n===null)return null;if(n<0||n>100)throw Error(label+" must be between 0 and 100 mL");return n/100;};
  const RT=toFraction(recoveredMl,"Observed recovery"),L=toFraction(lossMl,"Observed loss"),residue=toFraction(residueMl,"Observed residue");
  const lc=correctedLoss(L,pressure),recovery=correctedRecovery(RT,L,lc.fraction);
  const warnings=[];
- if(RT!==null&&L!==null&&residue!==null&&Math.abs(RT+L+residue-1)>1e-8)warnings.push("Observed recovery, residue and loss do not total 100 mL.");
+ if(RT!==null&&L!==null&&residue!==null&&Math.abs(RT+L+residue-1)>1e-8)warnings.push(cracked?"Cracked run: entered recovery, residue and loss do not total 100 mL. Unaccounted volume is not automatically treated as loss.":"Observed recovery, residue and loss do not total 100 mL.");
  if(L!==null&&L!==0&&lc.fraction===null)warnings.push("Enter pressure for corrected loss and recovery.");
  if(recovery!==null&&(recovery<0||recovery>1)||lc.fraction!==null&&(lc.fraction<0||lc.fraction>1))warnings.push("Corrected result outside physical volume fraction range; verify inputs.");
- return {observedRecoveryFraction:RT,observedLossFraction:L,correctedRecoveryFraction:recovery,correctedRecoveryPercent:recovery===null?null:recovery*100,correctedLossFraction:lc.fraction,correctedLossPercent:lc.percent,residueReadingFraction:residue,residueReadingPercent:residue===null?null:residue*100,warnings};
+ return {observedRecoveryFraction:RT,observedLossFraction:L,correctedRecoveryFraction:recovery,correctedRecoveryPercent:recovery===null?null:recovery*100,correctedLossFraction:lc.fraction,correctedLossPercent:lc.percent,residueReadingFraction:residue,residueReadingPercent:residue===null?null:residue*100,residueCalculatedFraction:residue===0?null:residue,residueCalculatedPercent:residue===null||residue===0?null:residue*100,warnings};
 }
 const D86Recovery={correctedLoss,correctedRecovery,recoveryResults};
 if(typeof module!=="undefined")module.exports=D86Recovery;
