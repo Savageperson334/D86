@@ -1,6 +1,7 @@
 "use strict";
 // Pressure and optional quadratic stem correction. All temperatures are °C, pressure is kPa.
-// The branch selector and calibration constants are supplied by the caller; no instrument-specific data is stored.
+// Reference D86 3C profile, verified against the supplied LIMS IBP result.
+const referenceProfile=Object.freeze({stemCorrectionGroup:76,slope:0.0001955,timm:76,tamb:33});
 function requiredNumber(value,name){
   if(value===null||value===undefined||String(value).trim()==="")throw new Error(name+" is required");
   const n=Number(value);
@@ -29,6 +30,6 @@ function correctTemperature(reading,options={}){
   if(!Number.isFinite(corrected))throw new Error("Correction result is not finite");
   return {raw,pressureCorrected,stemAdjustment,corrected,appliesStemCorrection};
 }
-const D86Correction={correctTemperature};
+const D86Correction={correctTemperature,referenceProfile};
 if(typeof module!=="undefined")module.exports=D86Correction;
 if(typeof window!=="undefined")window.D86Correction=D86Correction;
