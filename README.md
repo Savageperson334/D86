@@ -1,12 +1,25 @@
 # D86 distillation worksheet
 
+## Release candidate 0.8 — browser and Excel
+
+- **Offline HTML:** download [D86.html](D86.html) and open it locally in a browser. It bundles all the calculation modules and graph renderer; no server required. Alternatively, serve index.html and its four JS dependencies.
+- **Excel:** import [D86Worksheet.bas](excel/D86Worksheet.bas) into a macro-enabled workbook and run D86Build. See [installation and test instructions](excel/README.md). This builds the worksheet, not a precompiled XLSM file.
+- Automatic temperature correction is the default; enter calculated thermometer ID, barometric pressure, raw temperatures and endpoints.
+- Use the reference run to compare with the supplied LIMS sample. The completed workflow derives observed loss from measured recovery and residue; cracked runs suppress residue/loss.
+- Unknown cuts display blank (zero remains an internal sentinel in the JS engine). Reported temperature is separate from full-precision corrected temperature.
+- HTML supports paste entry, keyboard navigation, compact SVG/PNG export, copyable results and JSON. Excel supports native formula-driven results, reference/clear controls and compact chart PNG export. Graphs and formulas are equivalent in intent, not pixel-identical.
+- Validation: all four JavaScript test suites passed, plus simulated DOM interaction checks for reference run, report rounding, completed loss, missing pressure, clear and manual paste. Desktop Excel/VBA compile/self-test, real browser rendering/download, nonzero-loss LIMS comparison and reporting policy still require workstation validation. IIF export remains blocked on a known-good file; no guessed import format.
+- To rebuild the standalone HTML after editing any module or index.html, run `node bundle.js`.
+
+The detailed development history and equations follow.
+
 A small browser-first laboratory calculation prototype, with a future equivalent Excel/VBA implementation. The goal is numerical parity with the laboratory's existing LIMS, not a replacement method or a claim of ASTM compliance.
 
 ## Use
 
 Open index.html in a browser with engine.js, corrections.js, recovery.js and report-graph.js in the same directory. No build, backend, account, or dependencies. The application is suitable for GitHub Pages (deployment settings must be enabled separately).
 
-Version 0.7 defaults to automatic correction with the verified D86 3C reference profile. Manual corrected-temperature entry remains available. Raw temperatures never flow directly into cut interpolation.
+Version 0.8 defaults to automatic correction with the verified D86 3C reference profile. Manual corrected-temperature entry remains available. Raw temperatures never flow directly into cut interpolation.
 
 ## Calculation contract
 
@@ -34,7 +47,7 @@ Version 0.7 defaults to automatic correction with the verified D86 3C reference 
 - engine.js: pure corrected-temperature cut calculations, isolated from UI.
 - engine.test.js: dependency-free synthetic fixtures; run with Node using `node engine.test.js`.
 
-No identifiable sample records are included. The workbook is not implemented yet.
+No identifiable sample records are included. The Excel worksheet builder is available in excel/D86Worksheet.bas.
 
 ## Compact report graph (0.2)
 
