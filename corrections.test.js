@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict");
-const {correctTemperature}=require("./corrections.js");
+const {correctTemperature,referenceProfile}=require("./corrections.js");
 const {calculateCuts}=require("./engine.js");
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-10, a+" != "+b);
 const base={pressure:100,thermometer:12.1,stemCorrectionGroup:76};
@@ -22,3 +22,11 @@ const points=Array.from({length:21},(_,i)=>({volume:i*5,raw:i<5?100+50*i:0})).ma
 const cuts=calculateCuts(points);
 assert.ok(cuts.fractions[0].value<0.1);
 console.log("Correction and corrected-cut integration fixtures passed");
+
+// De-identified reference values from LIMS; compare the unrounded result.
+const reference=correctTemperature(45,{...referenceProfile,pressure:92.2,thermometer:76.251});
+near(reference.pressureCorrected,47.60442);
+near(reference.corrected,47.68549404089863);
+assert.equal(Math.round(reference.corrected),48);
+near(correctTemperature(45,{...referenceProfile,pressure:92.2,thermometer:8}).corrected,47.60442);
+console.log("Reference LIMS temperature fixture passed");
