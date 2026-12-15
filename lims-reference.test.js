@@ -1,0 +1,32 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {correctTemperature,referenceProfile}=require("./corrections.js");
+const {calculateCuts}=require("./engine.js");
+const {recoveryResults}=require("./recovery.js");
+// De-identified numerical reference from a cracked LIMS run. No sample metadata.
+const raw=[45,53,63,71,81,88,97,108,117,129,145,162,183,220,254,287,0,0,0,0,0];
+const expected=[47.6854940409,55.7600422825,65.8174588119,73.8347770173,83.8206560015,90.7871241574,99.7153967684,110.5840125708,119.4407476365,131.1996514425,146.7891653498,163.241544535,183.4064968719,218.5087791622,250.2852314722,280.6877224868,null,null,null,null,null];
+const options={...referenceProfile,pressure:92.2,thermometer:76.251};
+const near=(a,b,tol=1e-9)=>assert.ok(Math.abs(a-b)<tol,a+" != "+b);
+const points=raw.map((reading,i)=>({volume:i*5,raw:reading,corrected:correctTemperature(reading,options).corrected}));
+points.forEach((p,i)=>{if(expected[i]===null)assert.equal(p.corrected,null);else near(p.corrected,expected[i]);});
+near(correctTemperature(320,options).corrected,310.6574113529);
+assert.equal(correctTemperature(0,options).corrected,null);
+const result=calculateCuts(points);
+near(result.boundaries[0].value,.6236359319757244);
+near(result.boundaries[1].value,.7406459597602293);
+assert.equal(result.boundaries[2].value,null);
+near(result.fractions[0].value,.6236359319757244);
+near(result.fractions[1].value,.11701002778450487);
+assert.equal(result.fractions[2].status,"not_reached");
+// Historical manually entered fractions match when rounded to nearest mL.
+assert.equal(Math.round(result.fractions[0].value*100),62);
+assert.equal(Math.round(result.fractions[1].value*100),12);
+const recovery=recoveryResults({recoveredMl:80,residueMl:0,lossMl:0,pressure:92.2,cracked:true});
+assert.equal(recovery.correctedRecoveryFraction,.8);
+assert.equal(recovery.correctedRecoveryPercent,80);
+assert.equal(recovery.residueReadingFraction,0);
+assert.equal(recovery.residueCalculatedFraction,null);
+assert.equal(recovery.correctedLossFraction,null);
+assert.ok(recovery.warnings[0].includes("Unaccounted volume"));
+console.log("Full LIMS cracked-run reference fixture passed");
